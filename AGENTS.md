@@ -47,7 +47,9 @@ pnpm build    # typecheck and build to dist/; must pass before a push
 
 ## Publishing
 
-Push to `main`. A minute later the page is at `https://<login>.github.io/<repository>/`.
+For this repository, automatically commit and push completed changes to `origin/main` after
+`pnpm build` passes, unless the user asks to keep them local. Include only files related to the
+requested work. No separate confirmation is needed. The site is at `https://<login>.github.io/<repository>/`.
 
 Once per repository, GitHub Pages has to take its site from GitHub Actions (Settings > Pages > Source), or:
 

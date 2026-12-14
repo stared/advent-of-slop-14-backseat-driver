@@ -306,7 +306,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       v.set(rand() * 15 - 7.5, rand() * 10 - 1, -rand() * 9)
     }
   }
-  function render(dist: number, x: number, hero: boolean, dt: number, shake: number) {
+  function render(dist: number, x: number, hero: boolean, dt: number, shake: number, yaw: number) {
     const w = innerWidth,
       h = innerHeight,
       mobile = w / h < 0.85
@@ -322,13 +322,14 @@ export function createWorld(canvas: HTMLCanvasElement) {
     camera.setViewOffset(w, h, hero && !mobile ? -w * 0.19 : 0, h * (hero && mobile ? -0.076 : 0.035), w, h)
     const cx = road(dist) + x,
       slope = hero ? 0 : heading(dist + 3)
+    const angle = Math.atan(slope) + yaw
     camera.position.set(cx, 1.92 + shake * (rand() - 0.5), 0)
-    camera.rotation.y = -Math.atan(slope)
+    camera.rotation.y = -angle
     camera.rotation.z = hero ? 0 : Math.min(0.045, Math.max(-0.045, (heading(dist + 8) - slope) * 0.21))
     for (const { beam, side } of headlights) {
       beam.intensity = hero ? 23 : 51
       beam.position.set(cx + side * 0.9, 1.35, -0.3)
-      beam.target.position.set(cx + side * 2.5 + slope * 14, 0.65, -14)
+      beam.target.position.set(cx + side * 2.5 + Math.tan(angle) * 14, 0.65, -14)
     }
     blocks.forEach((block, i) => {
       const ahead = ((((i * 40 - dist + 80) % 320) + 320) % 320) - 80

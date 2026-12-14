@@ -11,7 +11,7 @@ body {
   text-transform: uppercase;
   overflow: hidden;
   --accent: #ff3048;
-  --bar: 88px;
+  --console: 34px;
 }
 main,
 .layer,
@@ -105,62 +105,6 @@ button.on {
 .primary b {
   margin-left: 1em;
 }
-footer {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: var(--bar);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: #0c0f1cf7;
-  border-top: 2px solid #444c66;
-  padding: 12px;
-}
-footer button,
-select,
-#pause {
-  border-radius: 5px;
-  height: 100%;
-  padding: 0 15px;
-  border: 1px solid #3a4155;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  letter-spacing: 0.035em;
-}
-footer svg {
-  width: 21px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-}
-#mic {
-  color: #74ecff;
-}
-#mic.on {
-  background: #11505c;
-}
-select {
-  margin-right: 2vw;
-  padding: 0 8px;
-}
-kbd {
-  font: 700 18px system-ui;
-  color: #ced9f3;
-  background: #101526;
-  border-radius: 4px;
-  padding: 3px;
-  min-width: 30px;
-}
-#hood {
-  position: absolute;
-  bottom: calc(var(--bar) - 7vh);
-  width: 100%;
-  height: 18vh;
-}
 #hud {
   position: absolute;
   top: 36px;
@@ -178,10 +122,6 @@ strong {
   margin-left: auto;
   height: 44px;
 }
-#damage {
-  color: #74ecff;
-  font-size: 28px;
-}
 #end {
   text-align: center;
   left: 0;
@@ -192,7 +132,7 @@ h2 {
 }
 #notice {
   position: absolute;
-  bottom: calc(var(--bar) + 1vh);
+  bottom: calc(var(--console) + 2vh);
   width: 100%;
   text-align: center;
   pointer-events: none;
@@ -204,30 +144,6 @@ h2 {
 }
 [hidden] {
   display: none !important;
-}
-@media (max-width: 1100px) {
-  footer button,
-  select {
-    padding: 0 9px;
-    gap: 5px;
-  }
-  footer {
-    font-size: 16px;
-    gap: 5px;
-  }
-  select {
-    margin-right: 0;
-  }
-}
-@media (max-width: 850px) {
-  footer button {
-    flex-direction: column;
-    flex: 1;
-    padding: 0 2px;
-  }
-  footer {
-    padding: 6px;
-  }
 }
 @media (max-aspect-ratio: 85/100) {
   #intro {
@@ -260,43 +176,6 @@ h2 {
     gap: 10px;
     font-size: 14px;
   }
-  #damage {
-    font-size: 19px;
-  }
-  #hood {
-    bottom: calc(var(--bar) - 4vh);
-  }
-}
-@media (max-width: 570px) {
-  body {
-    --bar: 118px;
-  }
-  footer {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    grid-template-rows: 40px 1fr;
-  }
-  #mic,
-  select {
-    grid-column: span 3;
-    flex-direction: row;
-    text-align: center;
-  }
-}
-@media (max-height: 550px) {
-  body {
-    --bar: 64px;
-  }
-  footer {
-    display: flex;
-    padding: 4px;
-  }
-  footer button {
-    flex-direction: row;
-  }
-  kbd {
-    display: none;
-  }
 }
 @media (min-aspect-ratio: 85/100) and (max-aspect-ratio: 13/10) {
   #intro {
@@ -316,9 +195,6 @@ h2 {
   .primary {
     font-size: 18px;
   }
-  #hood {
-    height: 13vh;
-  }
 }
 @media (max-height: 450px) {
   #intro {
@@ -330,9 +206,6 @@ h2 {
   }
   .primary {
     font-size: 16px;
-  }
-  #hood {
-    height: 15vh;
   }
   #hud {
     top: 29px;
@@ -355,27 +228,6 @@ h2 {
 #start:hover {
   text-decoration: underline;
 }
-#mic {
-  color: #11152d;
-  background: #80efff;
-}
-#mic.on {
-  color: #90ffe4;
-  border: 1px solid currentColor;
-}
-#heard {
-  position: absolute;
-  bottom: calc(var(--bar) + 2vh);
-  left: 3%;
-  background: #081323ed;
-  color: #84ffe1;
-  padding: 0.38em 0.7em;
-  border-left: 3px solid currentColor;
-  letter-spacing: 0.05em;
-}
-#hood {
-  filter: brightness(0.63) saturate(0.85);
-}
 #intro h1 {
   white-space: nowrap;
 }
@@ -387,13 +239,348 @@ h2 {
     font-size: 14px;
     margin-left: 4px;
   }
-  #mic {
-    min-width: 86px;
+}
+#voiceWaves {
+  opacity: 0;
+  transform-origin: 80px 71px;
+  transform: scaleX(clamp(.65, calc(.5 + var(--level, 0)), 1.15));
+  filter: drop-shadow(0 1px 2px #071126);
+  transition: opacity 100ms, transform 80ms;
+}
+#rear:is(.audible, .talking) :is(#voiceWaves, #gasp) {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rear:is(.audible, .talking) #voiceWaves path {
+    animation: speak-down .72s ease-out var(--delay, 0s) infinite;
+    transform-origin: 80px 71px;
+  }
+  #voiceWaves path:nth-child(2) { --delay: -.48s; }
+  #voiceWaves path:nth-child(3) { --delay: -.24s; }
+  @keyframes speak-down {
+    from { opacity: .45; transform: translateY(-3px) scaleX(.8) }
+    35% { opacity: 1 }
+    to { opacity: .35; transform: translateY(3px) scaleX(1.05) }
   }
 }
-@media (max-width: 570px) {
+.panic #eye .brow {
+  transform: translateY(-9px);
+}
+.panic #eye circle {
+  r: 6px;
+}
+@media (max-aspect-ratio: 85/100) {
+  #app:has(#intro:not([hidden])) #rear {
+    top: 26%;
+    left: 18%;
+    width: 82px;
+  }
+}
+#cockpit,
+#rail,
+#rear {
+  position: absolute;
+  pointer-events: none;
+}
+#rail {
+  bottom: 0;
+  width: 100%;
+  height: clamp(110px, 16vh, 150px);
+}
+#cockpit {
+  inset: 0;
+  overflow: hidden;
+}
+#driver,
+#rightHoof {
+  position: absolute;
+  bottom: 0;
+}
+#driver {
+  width: min(31vw, 54vh);
+  left: 0;
+}
+#rightHoof {
+  width: min(21vw, 34vh);
+  right: 0;
+}
+#santa {
+  transform-origin: 150px 440px;
+}
+#hoof {
+  transform: translate(-22px, 42px);
+}
+#spark {
+  opacity: 0;
+}
+#rear {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(112px, 17vh, 164px);
+  text-align: center;
+}
+#rear svg {
+  display: block;
+  width: 100%;
+}
+#heard {
+  position: relative;
+  display: inline-block;
+  margin-top: 6px;
+  min-width: 80%;
+  background: #fff3cb;
+  color: #181527;
+  font-size: clamp(19px, 3vh, 28px);
+  font-style: italic;
+  letter-spacing: 0.04em;
+  transform: skew(-7deg);
+  box-shadow: 3px 4px #17132f;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+#heard::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 40%;
+  border: 5px solid transparent;
+  border-bottom: 6px solid #fff3cb;
+}
+#pause {
+  padding: 0 16px;
+  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+  background: #101328ba;
+}
+/* The legends are printed directly on the sleigh's curved cowling. */
+footer {
+  --rise: 18px;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  height: var(--console);
+  width: min(500px, 96%);
+  color: #ffecca;
+  font-size: clamp(13px, 1vw, 15px);
+}
+footer button,
+footer select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34em;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 2px #300613;
+}
+.control {
+  flex: 1;
+  position: relative;
+}
+#prompt {
+  align-self: center;
+  font-style: italic;
+  color: #ffc465;
+  letter-spacing: 0.06em;
+  padding: 0 0.4em 0 0.7em;
+  border-left: 1px solid #ffc87865;
+}
+.control + .control::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 3px;
+  height: 3px;
+  background: #ffc878bf;
+  transform: rotate(45deg);
+}
+footer button:hover,
+footer button:active,
+footer button.on {
+  color: white;
+  background: transparent;
+  text-shadow: 0 0 7px #ffae58;
+}
+footer button.on svg,
+footer button:hover svg {
+  fill: white;
+  filter: drop-shadow(0 0 4px #ffba68);
+}
+#mic {
+  flex: 1.95;
+  color: #9ce7ed;
+}
+#mic svg {
+  width: 1.15em;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+#mic.on {
+  color: #89ffbe;
+}
+footer select {
+  appearance: none;
+  padding: 0 1.6em 0 0.4em;
+  color: #ffd58b;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 13px) 52% / 4px 4px no-repeat,
+    linear-gradient(135deg, currentColor 50%, transparent 50%) calc(100% - 9px) 52% / 4px 4px no-repeat;
+}
+footer select:hover {
+  background-color: transparent;
+}
+footer option {
+  background: #400d20;
+}
+footer::before {
+  content: '';
+  position: absolute;
+  inset: -22px -5% 0;
+  z-index: -1;
+  background: linear-gradient(#76162a, #410d20);
+  clip-path: polygon(
+    0 100%,
+    4% 4%,
+    15% 18%,
+    27% 28%,
+    40% 34%,
+    50% 36%,
+    60% 34%,
+    73% 28%,
+    85% 18%,
+    96% 4%,
+    100% 100%
+  );
+}
+@media (max-width: 600px) {
+  footer {
+    font-size: 12px;
+    width: 98%;
+  }
+  #mic {
+    flex: 1;
+  }
+  #mic span {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #mic svg {
+    width: 17px;
+  }
+  .control {
+    letter-spacing: 0;
+  }
+  #prompt {
+    letter-spacing: 0;
+    padding: 0 0.35em;
+  }
+  .control + .control::before {
+    width: 2px;
+    height: 2px;
+  }
+  footer select {
+    padding-left: 0;
+  }
+  #cockpit {
+    bottom: 18px;
+  }
+}
+@media (max-width: 380px) {
+  footer {
+    font-size: 11px;
+  }
+  .control + .control::before {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  #rear {
+    top: 26px;
+  }
+  #hud {
+    gap: 8px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 600px) {
+  #rear {
+    width: 94px;
+    top: 80px;
+  }
+  #driver {
+    width: 42vw;
+  }
+  #rightHoof {
+    width: 26vw;
+  }
+  #rail {
+    height: 114px;
+  }
+  #notice {
+    font-size: 15px;
+  }
+}
+@media (max-height: 550px) {
+  #rear {
+    width: 88px;
+  }
   #heard {
-    bottom: calc(var(--bar) + 6vh);
     font-size: 16px;
+    margin-top: 4px;
+  }
+  #driver {
+    width: 46vh;
+  }
+}
+#tremble, #gasp {
+  opacity: 0;
+}
+.panic #tremble, .panic #gasp {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #santaHead {
+    transform-origin: 123px 351px;
+    animation: tipsy 5.7s ease-in-out infinite;
+  }
+  #sleepy {
+    transform-origin: 195px 248px;
+    animation: heavy-lids 5.7s ease-in-out infinite;
+  }
+  .panic #alarm {
+    transform-origin: 106px 510px;
+    animation: tremor 120ms linear infinite;
+  }
+  .panic #rightHoof {
+    animation: shiver 140ms linear infinite alternate;
+  }
+  @keyframes tipsy {
+    0%, 100% { transform: rotate(-3deg) }
+    30% { transform: rotate(4deg) }
+    58% { transform: rotate(-1deg) }
+    76% { transform: translateY(7px) rotate(8deg) }
+    81% { transform: translateY(-4px) rotate(-4deg) }
+  }
+  @keyframes heavy-lids {
+    0%, 52%, 82%, 100% { transform: scaleY(1) }
+    73%, 77% { transform: scaleY(.18) }
+  }
+  @keyframes tremor {
+    0%, 100% { transform: translate(3px,-19px) rotate(-4deg) }
+    45% { transform: translate(13px,-28px) rotate(5deg) }
+    74% { transform: translate(9px,-22px) rotate(2deg) }
+  }
+  @keyframes shiver {
+    from { transform: translate(2px,-3px) rotate(2deg) }
+    to { transform: translate(-4px,-12px) rotate(-3deg) }
   }
 }

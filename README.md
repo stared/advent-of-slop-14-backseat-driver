@@ -1,6 +1,8 @@
 # Back-Sleigh Driver
 
 Day 14, Backseat Driver, for [Advent of AI Slop](https://advent-of-slop.quesma.com).
+You’re the reindeer in the back seat. Tap Santa’s shoulder and call out directions. The mirror shows what he heard.
+
 Follow a winding road through the forest and city at night. Run down swaying snowmen for 100 points and hopping presents for 150.
 Crystal snowmen crack the windshield. The third impact ends your run.
 
@@ -16,7 +18,7 @@ The browser may send audio to its speech service. Buttons and keys work without 
 | Fast, accelerate | Szybko, przyspiesz | ↑ |
 | Stop | Stop, stój | Space |
 
-The car follows the bends with some outward drift. Say a direction to steer briefly or hold an arrow to keep steering. Snowbanks slow you down. Escape pauses or resumes.
+The sleigh follows the bends with some outward drift. Say a direction to steer briefly or hold an arrow to keep steering. Snowbanks slow you down. Escape pauses or resumes.
 
 ## Development
 

@@ -9,6 +9,17 @@ try {
     errors.push(String(e))
   })
   await p.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ctx = new AudioContext()
+      await ctx.resume()
+      const tone = ctx.createOscillator()
+      const output = ctx.createMediaStreamDestination()
+      window.volume = ctx.createGain()
+      tone.connect(window.volume).connect(output)
+      tone.start()
+      window.track = output.stream.getAudioTracks()[0]
+      return output.stream
+    }
     window.SpeechRecognition = class {
       start() {
         window.rec = this
@@ -19,7 +30,7 @@ try {
     Math.random = () => 0.4
   })
   await p.goto(process.env.BASE || 'http://localhost:5173/')
-  await p.waitForSelector('#start')
+  await p.waitForSelector('#voice')
   await p.evaluate(() => document.fonts.ready)
   for (const [width, height, file] of [
     [1200, 630, '/tmp/sleigh-preview'],
@@ -33,6 +44,15 @@ try {
   }
   await p.setViewportSize({ width: 980, height: 600 })
   await p.click('#voice')
+  await p.waitForFunction(
+    () => parseFloat(document.querySelector('#rear').style.getPropertyValue('--level')) > 0.5,
+  )
+  await p.screenshot({ path: '/tmp/meter.png' })
+  await p.waitForFunction(() => getComputedStyle(document.querySelector('#voiceWaves')).opacity === '1')
+  await p.evaluate(() => (window.volume.gain.value = 0))
+  await p.waitForFunction(() => getComputedStyle(document.querySelector('#voiceWaves')).opacity === '0')
+  await p.evaluate(() => (window.volume.gain.value = 1))
+  await p.waitForFunction(() => getComputedStyle(document.querySelector('#voiceWaves')).opacity === '1')
   const speak = async (transcript) =>
     p.evaluate(
       (transcript) =>
@@ -43,17 +63,34 @@ try {
       transcript,
     )
   await speak('run')
+  await p.screenshot({ path: '/tmp/cockpit.png' })
+  await p.waitForSelector('#app.panic')
+  await p.waitForFunction(() => document.querySelector('#alarm').getAnimations().length > 0)
+  await p.screenshot({path:'/tmp/panic.png'})
   await p.waitForFunction(() => document.querySelector('#score').textContent === '100')
   await speak('stop')
   await p.waitForFunction(() => document.querySelector('#speed').textContent === '0')
+  assert.equal(await p.locator('#app.panic').count(), 0)
   await p.selectOption('select', 'pl-PL')
   assert.equal(await p.evaluate(() => window.rec.lang), 'pl-PL')
   await speak('szybko')
   for (let i = 1; i <= 2; i++) {
-    await p.waitForFunction(
-      (i) => document.querySelector('#damage').textContent === '◆'.repeat(3 - i) + '◇'.repeat(i),
-      i,
-    )
+    await p.waitForFunction((i) => {
+      const glass = document.querySelector('#glass')
+      const x = Math.round(glass.width * (i === 1 ? 0.32 : 0.79))
+      const y = Math.round(glass.height * (i === 1 ? 0.35 : 0.54))
+      return glass
+        .getContext('2d')
+        .getImageData(x - 2, y - 2, 4, 4)
+        .data.some((v) => v > 0)
+    }, i)
+    if (i === 2) {
+      await speak('stop')
+      await p.setViewportSize({ width: 390, height: 844 })
+      await p.screenshot({ path: '/tmp/phone-cracks.png' })
+      await p.setViewportSize({ width: 980, height: 600 })
+      await speak('szybko')
+    }
     await p.screenshot({ path: '/tmp/run' + i + '.png' })
   }
   await p.waitForSelector('#end:not([hidden])')
@@ -63,8 +100,11 @@ try {
     Math.random = () => 0.85
   })
   await p.click('#again')
+  await p.setViewportSize({ width: 390, height: 844 })
   await speak('w lewo')
-  assert.match(await p.textContent('#heard'), /lewo/)
+  assert.match(await p.textContent('#heard'), /lewo/i)
+  await p.screenshot({ path: '/tmp/phone-seat.png' })
+  await p.setViewportSize({ width: 980, height: 600 })
   await speak('szybko')
   for (const d of [65, 138, 237, 301]) {
     await p.waitForFunction((d) => Number(document.querySelector('#hud').dataset.distance) >= d, d)
@@ -72,6 +112,14 @@ try {
   }
   await p.keyboard.press('Escape')
   assert.equal(await p.textContent('h2'), 'Paused')
+  await p.click('#mic')
+  assert.equal(await p.locator('#rear').evaluate((b) => b.style.getPropertyValue('--level')), '')
+  assert.equal(await p.evaluate(() => window.track.readyState), 'ended')
+  await p.click('#again')
+  await p.locator('.control').nth(4).click()
+  await p.waitForFunction(() => document.querySelector('#speed').textContent === '0')
+  await p.locator('.control').nth(5).click()
+  await p.waitForFunction(() => Number(document.querySelector('#speed').textContent) > 0)
   assert.deepEqual(errors, [])
   console.log('Passed')
 } finally {
