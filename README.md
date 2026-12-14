@@ -6,7 +6,7 @@ You’re the reindeer in the back seat. Tap Santa’s shoulder and call out dire
 Follow a winding road through the forest and city at night. Run down swaying snowmen for 100 points and hopping presents for 150.
 Crystal snowmen crack the windshield. Three cracks end your run. A marching nutcracker is worth 250 points at 54 km/h or more. At lower speeds it cracks the glass.
 
-Each circuit has one encounter. Outrun Krampus when he appears in the mirror, brake for spectral riders or dodge a silver time traveller. The car is the rarest of the three. A golden bell doubles points for 15 seconds. Coffee steadies Santa and sharpens steering for 15 seconds.
+Each circuit has one encounter. Outrun Krampus when he appears in the mirror, brake for spectral riders in the forest beyond the bridges or dodge a silver time traveller in town. The car is the rarest of the three. A golden bell doubles points for 15 seconds. Coffee steadies Santa and sharpens steering for 15 seconds.
 
 Call left or right as the overhead signs approach. The tree and house mark ordinary routes. A yellow exclamation mark offers double points on a harder bridge. A red skull marks a fatal gap.
 

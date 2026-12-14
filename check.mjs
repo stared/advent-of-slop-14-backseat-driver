@@ -97,7 +97,7 @@ try {
   assert.equal(await p.textContent('h2'), 'Wrecked')
   await p.screenshot({ path: '/tmp/dead.png' })
   await p.evaluate(() => {
-    Math.random = () => 0.85
+    Math.random = () => 0.6
   })
   await p.click('#again')
   await p.setViewportSize({ width: 390, height: 844 })
@@ -108,6 +108,7 @@ try {
   await speak('szybko')
   for (const d of [65, 138, 237, 301]) {
     await p.waitForFunction((d) => Number(document.querySelector('#hud').dataset.distance) >= d, d)
+    assert.equal(await p.locator('#app.hunt').count(), d === 301 ? 1 : 0)
     await p.screenshot({ path: '/tmp/road' + d + '.png' })
   }
   // A browser may revise an interim command at the same result index.

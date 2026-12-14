@@ -6,7 +6,7 @@ import cockpit from './cockpit.html?raw'
 import { impact, unlockSound, monitorMic, cue } from './sound'
 import { createWorld } from './world'
 import { road, heading, separation, loop, type Fork } from './route'
-import type { EventKind } from './crossing'
+import { inHunt, type EventKind } from './crossing'
 
 const labels = ['Left', 'Right', 'Slow', 'Fast', 'Stop', 'Go']
 const polish = ['Lewo', 'Prawo', 'Wolno', 'Szybko', 'Stop', 'Jedź']
@@ -135,6 +135,7 @@ function spawnAhead() {
       enemies.push(world.spawn(kind, (Math.random() - 0.5) * (kind === 2 ? 5 : 8), next))
       next += 15 + Math.random() * 15
     } else if (d < 196) {
+      if (eventKind === 'hunt') enemies.push(world.spawn(0, 0, base + 124))
       enemies.push(world.spawn(Math.random() < 0.5 ? 4 : 5, 0, base + 155))
       enemies.push(world.spawn(3, 0, base + 177))
       next = base + 202
@@ -146,7 +147,7 @@ function spawnAhead() {
         enemies.push(world.spawn(hard ? 3 : 2, side * 3, base + 258))
         if (hard) enemies.push(world.spawn(4, side * 3, base + 243))
       }
-      next = base + 296
+      next = base + (eventKind === 'hunt' ? loop + 12 : 296)
     }
   }
 }
@@ -333,7 +334,7 @@ function frame(now: number) {
     shake *= Math.exp(-dt * 7)
     spawnAhead()
     if (world.crossing.update(eventKind, dist, x, speed, dt)) damage()
-    el('app').classList.toggle('hunt', eventKind === 'hunt' && d > 90 && d < 130)
+    el('app').classList.toggle('hunt', inHunt(eventKind, d))
     let panic = fork === 'cliff' && branch === danger && d > 214 && speed > 0
     enemies = enemies.filter((e) => {
       const ahead = e.at - dist,

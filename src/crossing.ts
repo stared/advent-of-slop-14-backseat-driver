@@ -1,8 +1,15 @@
 import * as T from 'three'
 import { coupe, flames, flash, spectralRider } from './props'
-import { road, heading } from './route'
+import { road, heading, loop, splitStart, splitLength } from './route'
 import { cue } from './sound'
 export type EventKind = 'hunt' | 'car' | 'chase'
+// The bridges rejoin in the last stretch of pine forest on each lap.
+const forestStart = splitStart + splitLength
+const huntCrossing = forestStart + 33
+export function inHunt(kind: EventKind, d: number) {
+  return kind === 'hunt' && d >= forestStart && d < loop
+}
+
 export function createCrossing(scene: T.Scene) {
   const car = coupe(),
     fire = flames(),
@@ -21,8 +28,9 @@ export function createCrossing(scene: T.Scene) {
   }
   reset()
   function update(kind: EventKind, dist: number, x: number, speed: number, dt: number) {
-    const d = dist % 320
-    if (d < 91 || d > (kind === 'chase' ? 208 : 164)) {
+    const d = dist % loop
+    const active = kind === 'hunt' ? inHunt(kind, d) : d >= 91 && d <= (kind === 'chase' ? 208 : 164)
+    if (!active) {
       if (age >= 0) {
         reset()
         document.getElementById('rear')!.classList.remove('chased')
@@ -37,14 +45,14 @@ export function createCrossing(scene: T.Scene) {
     const t = age
     let crash = false
     if (kind === 'hunt') {
-      light.position.set(road(124), 4, d - 124)
+      light.position.set(road(huntCrossing), 4, d - huntCrossing)
       light.intensity = 110 * Math.max(0, Math.min(1, 5.3 - t))
       riders.forEach((r, i) => {
         const u = t - i * 0.66
         const cross = 10 * u - 11
         r.visible = Math.abs(cross) < 12
         if (!r.visible) return
-        const at = 124 + (i % 2) * 2
+        const at = huntCrossing + (i % 2) * 2
         const step = u * 12
         r.position.set(road(at) + cross, 0.08 + 0.17 * Math.abs(Math.sin(step)), d - at)
         r.rotation.z = 0.05 * Math.sin(step)
