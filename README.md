@@ -1,32 +1,37 @@
-# My Advent of AI Slop entry
+# Back-Sleigh Driver
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+Day 14, Backseat Driver, for [Advent of AI Slop](https://advent-of-slop.quesma.com).
+Follow a winding road through the forest and city at night. Run down swaying snowmen for 100 points and hopping presents for 150.
+Crystal snowmen crack the windshield. The third impact ends your run.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+Choose EN or PL, click **Turn on mic** to enable voice control, and say **go** or **jedź**.
+Voice requires a browser with speech recognition and microphone access.
+The browser may send audio to its speech service. Buttons and keys work without a mic.
 
-## Publishing
+| English | Polish | Key |
+| --- | --- | --- |
+| Go, run | Jedź, rusz | Enter |
+| Left, right | Lewo, prawo | ←, → |
+| Slow | Wolno, zwolnij | ↓ |
+| Fast, accelerate | Szybko, przyspiesz | ↑ |
+| Stop | Stop, stój | Space |
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+The car follows the bends with some outward drift. Say a direction to steer briefly or hold an arrow to keep steering. Snowbanks slow you down. Escape pauses or resumes.
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+## Development
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+Run `pnpm install`, then `pnpm dev`. Use `pnpm build` to typecheck and build.
+With Chrome installed and Vite running, `node check.mjs` checks gameplay using simulated
+speech transcripts and writes screenshots under `/tmp`. Set `BASE` to the local URL if the port differs from 5173.
 
-## More
+## Sources
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+The models, scenery, windshield cracks and synthesized sounds are original.
+[Three.js](https://threejs.org/) renders the scene. The typefaces are
+[Black Ops One](https://fontsource.org/fonts/black-ops-one) and
+[Barlow Condensed](https://fontsource.org/fonts/barlow-condensed).
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## How it was made
 
-```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
-pnpm build
-```
+Codex using GPT-6 built the game in TypeScript with Vite and checked Chrome screenshots with Playwright.
+The session did not expose a total token count.

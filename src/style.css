@@ -1,0 +1,399 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: white;
+  background: #0a0c1a;
+  font:
+    700 19px 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  overflow: hidden;
+  --accent: #ff3048;
+  --bar: 88px;
+}
+main,
+.layer,
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+main {
+  background: linear-gradient(#030515, #0d1232 22%, #2d3062 41%, #473862 48%, #151932 52%);
+  isolation: isolate;
+}
+#moon {
+  position: absolute;
+  left: 77%;
+  top: 12%;
+  width: 14vh;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: #fff5cb;
+  box-shadow: 0 0 70px #6784ee;
+}
+#shade {
+  background: linear-gradient(90deg, #090b21eb, #11132ba6 28%, transparent 59%);
+}
+#intro,
+#end {
+  position: absolute;
+  left: 7%;
+  top: 43%;
+  transform: translateY(-50%);
+}
+h1,
+h2 {
+  font: 400 min(6.1vw, 10vh)/0.82 'Black Ops One';
+  letter-spacing: -0.055em;
+  transform: skew(-10deg);
+  margin: 0;
+  text-shadow:
+    0 0.055em #7785a7,
+    0.04em 0.105em #0e1020;
+}
+h1 span {
+  display: block;
+  color: var(--accent);
+  text-shadow:
+    0 0.055em #a50e29,
+    0.04em 0.105em #0e1020;
+  font-size: 1.55em;
+}
+p {
+  margin: 3.6vh 0 3vh;
+  font-size: clamp(18px, 1.8vw, 32px);
+  letter-spacing: 0.025em;
+  text-shadow: 0 2px 6px #000;
+}
+em {
+  color: #71edff;
+  font-style: normal;
+}
+button,
+select {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-transform: uppercase;
+  border: 0;
+  background: #22283d;
+  touch-action: manipulation;
+}
+button:hover,
+select:hover {
+  background: #374362;
+}
+button:active,
+button.on {
+  background: #c71e39;
+}
+.primary {
+  padding: 0.55em 1.15em;
+  background: #ed1937;
+  box-shadow: 0 5px #8e0f2a;
+  font-size: clamp(21px, 2vw, 34px);
+  letter-spacing: 0.06em;
+  transform: skew(-8deg);
+}
+.primary:hover {
+  background: #ff4254;
+}
+.primary b {
+  margin-left: 1em;
+}
+footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #0c0f1cf7;
+  border-top: 2px solid #444c66;
+  padding: 12px;
+}
+footer button,
+select,
+#pause {
+  border-radius: 5px;
+  height: 100%;
+  padding: 0 15px;
+  border: 1px solid #3a4155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  letter-spacing: 0.035em;
+}
+footer svg {
+  width: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#mic {
+  color: #74ecff;
+}
+#mic.on {
+  background: #11505c;
+}
+select {
+  margin-right: 2vw;
+  padding: 0 8px;
+}
+kbd {
+  font: 700 18px system-ui;
+  color: #ced9f3;
+  background: #101526;
+  border-radius: 4px;
+  padding: 3px;
+  min-width: 30px;
+}
+#hood {
+  position: absolute;
+  bottom: calc(var(--bar) - 7vh);
+  width: 100%;
+  height: 18vh;
+}
+#hud {
+  position: absolute;
+  top: 36px;
+  left: 3%;
+  right: 3%;
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  text-shadow: 1px 2px 4px #090915;
+}
+strong {
+  font: 400 clamp(24px, 3vw, 54px) 'Black Ops One';
+}
+#pause {
+  margin-left: auto;
+  height: 44px;
+}
+#damage {
+  color: #74ecff;
+  font-size: 28px;
+}
+#end {
+  text-align: center;
+  left: 0;
+  width: 100%;
+}
+h2 {
+  font-size: min(11vw, 15vh);
+}
+#notice {
+  position: absolute;
+  bottom: calc(var(--bar) + 1vh);
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+}
+#notice span {
+  background: #101325ed;
+  padding: 6px 15px;
+  border-radius: 4px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 1100px) {
+  footer button,
+  select {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  footer {
+    font-size: 16px;
+    gap: 5px;
+  }
+  select {
+    margin-right: 0;
+  }
+}
+@media (max-width: 850px) {
+  footer button {
+    flex-direction: column;
+    flex: 1;
+    padding: 0 2px;
+  }
+  footer {
+    padding: 6px;
+  }
+}
+@media (max-aspect-ratio: 85/100) {
+  #intro {
+    left: 0;
+    top: 8%;
+    width: 100%;
+    text-align: center;
+    transform: none;
+  }
+  h1 {
+    font-size: min(8.7vw, 5.3vh);
+  }
+  h1 span {
+    display: inline;
+    margin-left: 0.11em;
+    font-size: inherit;
+  }
+  p {
+    margin: 2vh 0;
+    font-size: min(4.5vw, 2.7vh);
+  }
+  #shade {
+    background: linear-gradient(#090c22a8, transparent 54%);
+  }
+  #moon {
+    top: 33%;
+    width: 18vw;
+  }
+  #hud {
+    gap: 10px;
+    font-size: 14px;
+  }
+  #damage {
+    font-size: 19px;
+  }
+  #hood {
+    bottom: calc(var(--bar) - 4vh);
+  }
+}
+@media (max-width: 570px) {
+  body {
+    --bar: 118px;
+  }
+  footer {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: 40px 1fr;
+  }
+  #mic,
+  select {
+    grid-column: span 3;
+    flex-direction: row;
+    text-align: center;
+  }
+}
+@media (max-height: 550px) {
+  body {
+    --bar: 64px;
+  }
+  footer {
+    display: flex;
+    padding: 4px;
+  }
+  footer button {
+    flex-direction: row;
+  }
+  kbd {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 85/100) and (max-aspect-ratio: 13/10) {
+  #intro {
+    left: 4%;
+  }
+  #intro p {
+    max-width: 36vw;
+  }
+}
+@media (max-height: 700px) and (max-aspect-ratio: 85/100) {
+  #intro {
+    top: 7%;
+  }
+  #intro p {
+    margin: 1.6vh 0;
+  }
+  .primary {
+    font-size: 18px;
+  }
+  #hood {
+    height: 13vh;
+  }
+}
+@media (max-height: 450px) {
+  #intro {
+    top: 39%;
+  }
+  #intro p {
+    margin: 2vh 0;
+    font-size: 15px;
+  }
+  .primary {
+    font-size: 16px;
+  }
+  #hood {
+    height: 15vh;
+  }
+  #hud {
+    top: 29px;
+  }
+}
+#voice svg {
+  width: 1em;
+  vertical-align: -0.12em;
+  margin-right: 0.35em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#start {
+  background: transparent;
+  text-shadow: 0 2px 6px black;
+  margin-left: 0.65em;
+  font-size: clamp(15px, 1.45vw, 22px);
+}
+#start:hover {
+  text-decoration: underline;
+}
+#mic {
+  color: #11152d;
+  background: #80efff;
+}
+#mic.on {
+  color: #90ffe4;
+  border: 1px solid currentColor;
+}
+#heard {
+  position: absolute;
+  bottom: calc(var(--bar) + 2vh);
+  left: 3%;
+  background: #081323ed;
+  color: #84ffe1;
+  padding: 0.38em 0.7em;
+  border-left: 3px solid currentColor;
+  letter-spacing: 0.05em;
+}
+#hood {
+  filter: brightness(0.63) saturate(0.85);
+}
+#intro h1 {
+  white-space: nowrap;
+}
+@media (max-width: 850px) {
+  #voice {
+    font-size: 17px;
+  }
+  #start {
+    font-size: 14px;
+    margin-left: 4px;
+  }
+  #mic {
+    min-width: 86px;
+  }
+}
+@media (max-width: 570px) {
+  #heard {
+    bottom: calc(var(--bar) + 6vh);
+    font-size: 16px;
+  }
+}
