@@ -1,77 +1,10 @@
+import { road, heading, separation, junction } from './route'
+import { soldier, pickup } from './props'
+import { createCrossing } from './crossing'
 import * as T from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-
-let seed = 82
-const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-const snow = 0xe6f6ff,
-  black = 0x141128,
-  red = 0xec1533
-const matte = new T.MeshStandardMaterial({ flatShading: true, vertexColors: true })
-const lit = new T.MeshBasicMaterial({ vertexColors: true })
-const cube = new T.BoxGeometry(),
-  ball = new T.IcosahedronGeometry(1, 1)
-let group: T.Group
-function shape(
-  geo: T.BufferGeometry,
-  c: number,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  light = false,
-) {
-  const m = new T.Mesh(geo, light ? lit : matte)
-  m.position.set(x, y, z)
-  m.scale.set(w, h, d)
-  m.userData.color = c
-  group.add(m)
-  return m
-}
-const box = (c: number, x: number, y: number, z: number, w: number, h: number, d: number, l = false) =>
-  shape(cube, c, x, y, z, w, h, d, l)
-const orb = (c: number, x: number, y: number, z: number, r: number, l = false) =>
-  shape(ball, c, x, y, z, r, r, r, l)
-const cone = (c: number, x: number, y: number, z: number, r: number, h: number, top = 0, n = 7, l = false) =>
-  shape(new T.CylinderGeometry(top, r, 1, n), c, x, y, z, 1, h, 1, l)
-function stick(
-  c: number,
-  x: number,
-  y: number,
-  z: number,
-  a: number,
-  b: number,
-  d: number,
-  r: number,
-  t = r,
-) {
-  const v = new T.Vector3(a - x, b - y, d - z)
-  const m = cone(c, (x + a) / 2, (y + b) / 2, (z + d) / 2, r, v.length(), t, 5)
-  m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize())
-}
-function bake() {
-  const result = new T.Group()
-  for (const mat of [matte, lit]) {
-    const parts = group.children
-      .filter((o) => (o as T.Mesh).material === mat)
-      .map((o) => {
-        const geo = (o as T.Mesh).geometry
-        const g: T.BufferGeometry = geo.index ? geo.toNonIndexed() : geo.clone()
-        o.updateMatrix()
-        g.applyMatrix4(o.matrix)
-        const colors = new Float32Array(g.attributes.position!.count * 3)
-        const c = new T.Color(o.userData.color)
-        for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i)
-        g.setAttribute('color', new T.BufferAttribute(colors, 3))
-        return g
-      })
-    if (parts.length) result.add(new T.Mesh(mergeGeometries(parts), mat))
-  }
-  return result
-}
+import { begin, shape, box, stick, orb, cone, bake, snow, red, black, ball, rand } from './geometry'
 function monster(kind: number) {
-  group = new T.Group()
+  begin()
   const ice = kind === 1,
     gift = kind === 2
   const body = ice ? 0x4feaff : snow
@@ -151,16 +84,8 @@ function monster(kind: number) {
   m.add(shadow)
   return m
 }
-// A continuous loop, with the same centreline for scenery, steering and collisions.
-export function road(d: number) {
-  const a = (d * Math.PI) / 160
-  return 11 * (1 - Math.cos(2 * a)) + 4 * (1 - Math.cos(4 * a))
-}
-export function heading(d: number) {
-  return (road(d + 1) - road(d - 1)) / 2
-}
 function district(city: boolean, offset: number) {
-  group = new T.Group()
+  begin()
   box(0x899ac0, 0, -0.16, -20, 120, 0.24, 40)
   // Sample the ribbon at one metre intervals so adjacent blocks share exact edges.
   for (let i = 0; i < 40; i++) {
@@ -255,11 +180,15 @@ export function createWorld(canvas: HTMLCanvasElement) {
     scene.add(beam, beam.target)
     return { beam, side }
   })
-  const blocks = Array.from({ length: 8 }, (_, i) => district(i >= 1 && i <= 4, i * 40))
+  const blocks = Array.from({ length: 8 }, (_, i) =>
+    i === 5 || i === 6 ? new T.Group() : district(i >= 1 && i <= 4, i * 40),
+  )
   scene.add(...blocks)
+  const fork = junction(scene)
+  const crossing = createCrossing(scene)
   const lamps = Array.from({ length: 5 }, () => new T.PointLight(0xffa645, 125, 14, 1.7))
   scene.add(...lamps)
-  group = new T.Group()
+  begin()
   for (let i = -10; i <= 10; i++) {
     const h = 10 + rand() * 20
     cone(0x554579, i * 12, h / 2, -99, 27, h)
@@ -268,6 +197,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
   const mountains = bake()
   scene.add(mountains)
   const models = [0, 1, 2].map(monster)
+  models.push(soldier(), pickup(false), pickup(true))
   const flakes = new Float32Array(1500)
   for (let i = 0; i < flakes.length; i += 3) flakes.set([rand() * 38 - 19, rand() * 16, -rand() * 26], i)
   const points = new T.BufferGeometry()
@@ -294,7 +224,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
   })
   const flying: { mesh: T.Group; v: T.Vector3; age: number }[] = []
   function launch(mesh: T.Group, delta: number) {
-    mesh.children.at(-1)!.visible = false
+    if (mesh.children.length === 3) mesh.children.at(-1)!.visible = false
     flying.push({ mesh, v: new T.Vector3((delta < 0 ? -1 : 1) * 8, 10, -7), age: 0 })
   }
   function burst(x: number, kind: number) {
@@ -306,7 +236,16 @@ export function createWorld(canvas: HTMLCanvasElement) {
       v.set(rand() * 15 - 7.5, rand() * 10 - 1, -rand() * 9)
     }
   }
-  function render(dist: number, x: number, hero: boolean, dt: number, shake: number, yaw: number) {
+  function render(
+    dist: number,
+    x: number,
+    hero: boolean,
+    dt: number,
+    shake: number,
+    yaw: number,
+    branch = 0,
+    drop = 0,
+  ) {
     const w = innerWidth,
       h = innerHeight,
       mobile = w / h < 0.85
@@ -320,10 +259,12 @@ export function createWorld(canvas: HTMLCanvasElement) {
     camera.aspect = w / h
     camera.fov = mobile ? (hero ? 72 : 85) : 55
     camera.setViewOffset(w, h, hero && !mobile ? -w * 0.19 : 0, h * (hero && mobile ? -0.076 : 0.035), w, h)
-    const cx = road(dist) + x,
-      slope = hero ? 0 : heading(dist + 3)
+    const cx = road(dist) + x + branch * separation(dist),
+      slope = hero ? 0 : heading(dist + 3) + (branch * (separation(dist + 4) - separation(dist + 2))) / 2
     const angle = Math.atan(slope) + yaw
-    camera.position.set(cx, 1.92 + shake * (rand() - 0.5), 0)
+    camera.position.set(cx, 1.92 - drop * drop * 6 + shake * (rand() - 0.5), 0)
+    camera.rotation.order = 'YXZ'
+    camera.rotation.x = -drop * 0.94
     camera.rotation.y = -angle
     camera.rotation.z = hero ? 0 : Math.min(0.045, Math.max(-0.045, (heading(dist + 8) - slope) * 0.21))
     for (const { beam, side } of headlights) {
@@ -365,5 +306,5 @@ export function createWorld(canvas: HTMLCanvasElement) {
     }
     renderer.render(scene, camera)
   }
-  return { render, spawn, burst, launch }
+  return { render, spawn, burst, launch, fork, crossing }
 }

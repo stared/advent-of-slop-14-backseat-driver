@@ -66,7 +66,7 @@ try {
   await p.screenshot({ path: '/tmp/cockpit.png' })
   await p.waitForSelector('#app.panic')
   await p.waitForFunction(() => document.querySelector('#alarm').getAnimations().length > 0)
-  await p.screenshot({path:'/tmp/panic.png'})
+  await p.screenshot({ path: '/tmp/panic.png' })
   await p.waitForFunction(() => document.querySelector('#score').textContent === '100')
   await speak('stop')
   await p.waitForFunction(() => document.querySelector('#speed').textContent === '0')
@@ -110,6 +110,12 @@ try {
     await p.waitForFunction((d) => Number(document.querySelector('#hud').dataset.distance) >= d, d)
     await p.screenshot({ path: '/tmp/road' + d + '.png' })
   }
+  // A browser may revise an interim command at the same result index.
+  await p.evaluate(() => {
+    window.rec.onresult({ resultIndex: 0, results: [[{ transcript: 'lewo' }]] })
+    window.rec.onresult({ resultIndex: 0, results: [[{ transcript: 'prawo' }]] })
+  })
+  assert.match(await p.textContent('#heard'), /prawo/i)
   await p.keyboard.press('Escape')
   assert.equal(await p.textContent('h2'), 'Paused')
   await p.click('#mic')

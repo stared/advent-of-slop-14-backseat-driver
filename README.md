@@ -4,7 +4,11 @@ Day 14, Backseat Driver, for [Advent of AI Slop](https://advent-of-slop.quesma.c
 You’re the reindeer in the back seat. Tap Santa’s shoulder and call out directions. The mirror shows what he heard.
 
 Follow a winding road through the forest and city at night. Run down swaying snowmen for 100 points and hopping presents for 150.
-Crystal snowmen crack the windshield. The third impact ends your run.
+Crystal snowmen crack the windshield. Three cracks end your run. A marching nutcracker is worth 250 points at 54 km/h or more. At lower speeds it cracks the glass.
+
+Each circuit has one encounter. Outrun Krampus when he appears in the mirror, brake for spectral riders or dodge a silver time traveller. The car is the rarest of the three. A golden bell doubles points for 15 seconds. Coffee steadies Santa and sharpens steering for 15 seconds.
+
+Call left or right as the overhead signs approach. The tree and house mark ordinary routes. A yellow exclamation mark offers double points on a harder bridge. A red skull marks a fatal gap.
 
 Choose EN or PL, click **Turn on mic** to enable voice control, and say **go** or **jedź**.
 Voice requires a browser with speech recognition and microphone access.
@@ -18,7 +22,7 @@ The browser may send audio to its speech service. Buttons and keys work without 
 | Fast, accelerate | Szybko, przyspiesz | ↑ |
 | Stop | Stop, stój | Space |
 
-The sleigh follows the bends with some outward drift. Say a direction to steer briefly or hold an arrow to keep steering. Snowbanks slow you down. Escape pauses or resumes.
+The sleigh follows the bends with some outward drift. Repeat a direction to turn farther. A turn from a standstill sets off slowly. Hold an arrow to keep steering. Snowbanks slow you down. Escape pauses or resumes.
 
 ## Development
 

@@ -3,8 +3,10 @@ import '@fontsource/barlow-condensed/latin-ext-700.css'
 import '@fontsource/black-ops-one/latin-400.css'
 import './style.css'
 import cockpit from './cockpit.html?raw'
-import { impact, unlockSound, monitorMic } from './sound'
-import { createWorld, road, heading } from './world'
+import { impact, unlockSound, monitorMic, cue } from './sound'
+import { createWorld } from './world'
+import { road, heading, separation, loop, type Fork } from './route'
+import type { EventKind } from './crossing'
 
 const labels = ['Left', 'Right', 'Slow', 'Fast', 'Stop', 'Go']
 const polish = ['Lewo', 'Prawo', 'Wolno', 'Szybko', 'Stop', 'Jedź']
@@ -98,6 +100,56 @@ let phase = 'intro',
   score = 0,
   shake = 0
 let enemies = [world.spawn(0, 0, 6.45), world.spawn(1, -3.8, 12), world.spawn(2, 3.8, 11)]
+let choice = 0,
+  branch = 0,
+  drop = 0,
+  danger = 1,
+  bonus = 0,
+  coffee = 0
+let fork: Fork = 'scenic',
+  eventKind: EventKind = 'hunt'
+function newLap() {
+  choice = 0
+  world.crossing.reset()
+  el('rear').classList.remove('chased')
+  const roll = Math.random()
+  eventKind = roll < 0.46 ? 'chase' : roll < 0.78 ? 'hunt' : 'car'
+  const route = Math.random()
+  fork = route < 0.38 ? 'scenic' : route < 0.8 ? 'risk' : 'cliff'
+  danger = Math.random() < 0.5 ? -1 : 1
+}
+function damage() {
+  impact(1)
+  shake = 0.58
+  cracks(++hits)
+  speed *= 0.4
+  if (hits >= 3) halt(true)
+}
+function spawnAhead() {
+  while (dist + 80 > next) {
+    const d = next % loop
+    const base = next - d
+    if (d < 86 || d >= 282) {
+      const roll = Math.random()
+      const kind = roll < 0.27 ? 0 : roll < 0.45 ? 1 : roll < 0.61 ? 3 : roll < 0.71 ? 4 : roll < 0.79 ? 5 : 2
+      enemies.push(world.spawn(kind, (Math.random() - 0.5) * (kind === 2 ? 5 : 8), next))
+      next += 15 + Math.random() * 15
+    } else if (d < 196) {
+      enemies.push(world.spawn(Math.random() < 0.5 ? 4 : 5, 0, base + 155))
+      enemies.push(world.spawn(3, 0, base + 177))
+      next = base + 202
+    } else {
+      for (const side of [-1, 1]) {
+        const hard = fork === 'risk' && side === danger
+        if (fork === 'cliff' && side === danger) continue
+        enemies.push(world.spawn(hard ? 1 : 0, side * 3, base + 229))
+        enemies.push(world.spawn(hard ? 3 : 2, side * 3, base + 258))
+        if (hard) enemies.push(world.spawn(4, side * 3, base + 243))
+      }
+      next = base + 296
+    }
+  }
+}
 let timer = 0
 function notice(msg: string) {
   clearTimeout(timer)
@@ -111,6 +163,8 @@ function start() {
   if (phase !== 'paused') {
     enemies.forEach((e) => e.mesh.removeFromParent())
     yaw = steer = elapsed = x = dist = hits = score = speed = shake = 0
+    branch = bonus = coffee = drop = 0
+    newLap()
     target = 12
     next = 58
     cracks(0)
@@ -170,12 +224,21 @@ function respond(i: number, spoken?: string) {
   responseTimer = window.setTimeout(() => (el('heard').hidden = true), 1700)
 }
 function drive(i: number, spoken?: string) {
+  if (phase === 'fall') return
   if (phase !== 'play') {
     if (i === 4) return
     start()
   }
-  if (i < 2) steer = (i ? 1 : -1) * 0.52
-  else target = [6, 21, 0, 12][i - 2]!
+  if (i < 2) {
+    const direction = i ? 1 : -1
+    if (dist % loop >= 147 && dist % loop < 200) choice = direction
+    if (target === 0 && speed === 0) target = 6
+    if (yaw * direction < 0) yaw *= 0.25
+    steer = direction * Math.min(1.25, 0.52 + Math.max(0, steer * direction))
+  } else {
+    target = [6, 21, 0, 12][i - 2]!
+    if (!target) steer = 0
+  }
   respond(i, spoken)
   const b = controls[i]!
   b.classList.add('on')
@@ -215,7 +278,8 @@ window.onkeydown = (e) => {
   }
 }
 function sway(kind: number, time: number) {
-  if (kind === 1) return 0
+  if (kind === 3) return 1.25 * Math.asin(Math.sin(time * 1.52))
+  if (kind === 1 || kind >= 4) return 0
   return kind === 2 ? 2 * Math.sin(time * 1.6) : 0.95 * Math.sin(time * 1.18)
 }
 
@@ -223,18 +287,43 @@ let last = performance.now()
 function frame(now: number) {
   const dt = Math.min(0.08, (now - last) / 1000)
   last = now
+  if (phase === 'fall') {
+    drop += dt
+    dist += dt * 6
+    if (drop >= 0.95) halt(true)
+  }
   if (phase === 'play') {
     elapsed += dt
+    coffee = Math.max(0, coffee - dt)
+    bonus = Math.max(0, bonus - dt)
+    el('app').classList.toggle('sober', coffee > 0)
+    el('app').classList.toggle('bonus', bonus > 0)
+    const prev = dist % loop
     speed += Math.sign(target - speed) * Math.min(Math.abs(target - speed), dt * (target ? 10 : 32))
     // Turn the nose first. Travel along that heading, then gently align with the road.
     const input = held || Math.sign(steer)
     const travel = speed * dt
     steer -= Math.sign(steer) * Math.min(Math.abs(steer), dt * Math.min(speed / 10, 1))
     const desiredYaw = input * Math.min(0.35, 4.7 / Math.max(speed, 1))
-    yaw += (desiredYaw - yaw) * (1 - Math.exp(-travel * 0.52))
-    const drift = (heading(dist) - heading(dist + 5)) * travel * 0.24
+    yaw += (desiredYaw - yaw) * (1 - Math.exp(-travel * (coffee > 0 ? 0.97 : 0.62)))
+    const drift = (heading(dist) - heading(dist + 5)) * travel * (coffee > 0 ? 0 : 0.24)
     dist += travel * Math.cos(yaw)
     x += travel * Math.sin(yaw) + drift
+    const d = dist % loop
+    if (d < prev) newLap()
+    // Give a spoken route choice time to cross the road before the divider.
+    if (choice && d >= 175 && d < 200) {
+      x += (choice * 2.9 - x) * (1 - Math.exp(-travel * 0.13))
+    }
+    if (d >= 200 && d < 280) {
+      if (!branch) branch = choice || (x < 0 ? -1 : 1)
+      x = branch * Math.max(Math.min(1.05, (d - 200) * 0.22), branch * x)
+      if (fork === 'cliff' && branch === danger && d >= 236) {
+        phase = 'fall'
+        impact(1)
+        return requestAnimationFrame(frame)
+      }
+    } else branch = 0
     if (Math.abs(x) > 5) {
       x = Math.sign(x) * 4.85
       speed *= 0.72
@@ -242,22 +331,52 @@ function frame(now: number) {
       yaw = steer = 0
     }
     shake *= Math.exp(-dt * 7)
-    if (dist + 88 > next) {
-      const kind = Math.random() < 0.45 ? 1 : Math.random() < 0.5 ? 0 : 2
-      enemies.push(world.spawn(kind, (Math.random() - 0.5) * (kind === 2 ? 5 : 8), next))
-      next += 15 + Math.random() * 15
-    }
-    let panic = false
+    spawnAhead()
+    if (world.crossing.update(eventKind, dist, x, speed, dt)) damage()
+    el('app').classList.toggle('hunt', eventKind === 'hunt' && d > 90 && d < 130)
+    let panic = fork === 'cliff' && branch === danger && d > 214 && speed > 0
     enemies = enemies.filter((e) => {
       const ahead = e.at - dist,
         t = elapsed + e.at * 0.27
+      if (phase !== 'play') return true
+      const guard = e.kind === 3,
+        item = e.kind >= 4
       const gift = e.kind === 2,
         ice = e.kind === 1
-      const lateral = e.offset + sway(e.kind, t)
-      e.mesh.position.set(road(e.at) + lateral, gift ? Math.abs(Math.sin(t * 4)) * 0.8 : 0, -ahead)
+      const split = separation(e.at)
+      const lateral = e.offset + sway(e.kind, t) * (split ? 0.55 : 1)
+      if (ahead > 65) {
+        e.mesh.visible = false
+        return true
+      }
+      e.mesh.visible = true
+      e.mesh.position.set(
+        road(e.at) + lateral + Math.sign(e.offset) * split,
+        item
+          ? 1.55 + 0.25 * Math.sin(t * 3)
+          : guard
+            ? 0.18 * Math.abs(Math.sin(t * 6))
+            : gift
+              ? Math.abs(Math.sin(t * 4)) * 0.8
+              : 0,
+        -ahead,
+      )
       e.mesh.rotation.y = -Math.atan(heading(e.at)) + (ice ? 0 : 0.25 * Math.cos(t * 2))
       e.mesh.rotation.z = ice ? 0 : gift ? 0.19 * Math.sin(t * 4) : 0.09 * Math.sin(t * 3)
+      if (split && branch !== Math.sign(e.offset)) {
+        if (ahead > 0) return true
+        e.mesh.removeFromParent()
+        return false
+      }
+      if (item) e.mesh.rotation.y += Math.sin(t * 3) * 0.65
+      if (guard) {
+        e.mesh.rotation.z = Math.sin(t * 6) * 0.11
+        for (const foot of e.mesh.children) {
+          if (foot.name === 'boot') foot.rotation.x = Math.sign(foot.position.x) * Math.cos(t * 6) * 0.66
+        }
+      }
       if (ahead > 2.65) {
+        if (item) return true
         // Anticipate contact using the monster's motion and the sleigh's current turn.
         // This only drives the cockpit animation.
         const eta = (ahead - 2.65) / (speed * Math.cos(yaw))
@@ -270,19 +389,28 @@ function frame(now: number) {
       }
       const delta = lateral - x - Math.tan(yaw) * ahead
       if (ahead > 0 && Math.abs(delta) < 1.56) {
-        impact(e.kind)
-        world.burst(e.mesh.position.x, e.kind)
-        shake = ice ? 0.58 : 0.35
-        if (ice) {
+        if (item) {
           e.mesh.removeFromParent()
-          cracks(++hits)
-          speed *= 0.4
-          if (hits === 3) halt(true)
+          if (e.kind === 4) bonus = 15
+          else coffee = 15
+          cue(e.kind === 4 ? 'bell' : 'coffee')
         } else {
-          world.launch(e.mesh, delta)
-          score += gift ? 150 : 100
-          speed *= 0.9
-          notice(gift ? '+150 · Present smashed' : '+100 · Snowman smashed')
+          world.burst(e.mesh.position.x, e.kind)
+          if (ice || (guard && speed < 15)) {
+            e.mesh.removeFromParent()
+            damage()
+          } else {
+            impact(e.kind)
+            world.launch(e.mesh, delta)
+            const points =
+              (guard ? 250 : gift ? 150 : 100) *
+              (bonus > 0 ? 2 : 1) *
+              (branch === danger && fork === 'risk' ? 2 : 1)
+            score += points
+            shake = 0.35
+            speed *= 0.9
+            notice('+' + points)
+          }
         }
         return false
       }
@@ -311,7 +439,8 @@ function frame(now: number) {
       }
       e.mesh.rotation.y = hero ? -0.16 : 0
     }
-  world.render(dist, x, hero, phase === 'paused' ? 0 : dt, phase === 'play' ? shake : 0, yaw)
+  world.fork(dist, fork, danger, choice)
+  world.render(dist, x, hero, phase === 'paused' ? 0 : dt, phase === 'play' ? shake : 0, yaw, branch, drop)
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
@@ -341,10 +470,18 @@ const Recognition = api.SpeechRecognition ?? api.webkitSpeechRecognition
 const language = document.querySelector('select')!
 const words: Record<string, number> = {
   left: 0,
+  lift: 0,
+  lewe: 0,
+  lewy: 0,
+  lewą: 0,
   lewo: 0,
   lewa: 0,
   lewej: 0,
   right: 1,
+  ride: 1,
+  prawy: 1,
+  prawe: 1,
+  prawą: 1,
   write: 1,
   prawo: 1,
   prawa: 1,
@@ -362,6 +499,8 @@ const words: Record<string, number> = {
   przyspiesz: 3,
   przyśpiesz: 3,
   stop: 4,
+  stoj: 4,
+  stójcie: 4,
   brake: 4,
   stój: 4,
   zatrzymaj: 4,
@@ -370,6 +509,8 @@ const words: Record<string, number> = {
   run: 5,
   start: 5,
   jedź: 5,
+  jedziemy: 5,
+  ruszaj: 5,
   jedz: 5,
   jazda: 5,
   rusz: 5,
@@ -401,7 +542,7 @@ function connect(retry = false) {
   rec.continuous = true
   rec.interimResults = true
   rec.lang = language.value
-  const counts = new Map<number, number>()
+  const previous = new Map<number, number[]>()
   const pl = language.value === 'pl-PL'
   const listening = pl ? 'Słucham' : 'Listening'
   const status = (msg: string) => {
@@ -434,17 +575,24 @@ function connect(retry = false) {
   }
   rec.onresult = (e) => {
     if (speech !== rec) return
+    for (const index of previous.keys()) if (index >= e.results.length) previous.delete(index)
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const list =
         e.results[i]![0].transcript.toLowerCase()
           .match(/\p{L}+/gu)
           ?.filter((w) => Object.hasOwn(words, w)) ?? []
-      if (!list.length) status(pl ? 'Powtórz?' : 'Again?')
-      const done = counts.get(i) ?? 0
-      for (const word of list.slice(done)) {
-        drive(words[word]!, word)
+      if (!list.length) {
+        if (e.results[i]!.isFinal) status(pl ? 'Powtórz?' : 'Again?')
+        continue
       }
-      counts.set(i, Math.max(done, list.length))
+      // Interim results can be rewritten at the same index, even at the same length.
+      const commands = list.map((word) => words[word]!)
+      const prior = previous.get(i) ?? []
+      for (let j = 0; j < commands.length; j++) {
+        if (prior[j] !== commands[j]) drive(commands[j]!, list[j])
+      }
+      if (e.results[i]!.isFinal) previous.delete(i)
+      else previous.set(i, commands)
     }
   }
   rec.onerror = (e) => {
@@ -463,7 +611,7 @@ function connect(retry = false) {
     if (rec === speech)
       setTimeout(() => {
         if (rec === speech) connect(true)
-      }, 350)
+      }, 60)
   }
   try {
     if (!retry) status(pl ? 'Zezwól na mikrofon…' : 'Allow microphone access…')

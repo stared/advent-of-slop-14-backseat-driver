@@ -88,3 +88,31 @@ export function monitorMic(mirror: HTMLElement) {
     .catch(stop)
   return stop
 }
+
+// Horn calls, a rising electric whine, bells and the approaching growl.
+export function cue(kind: 'hunt' | 'chase' | 'car' | 'bell' | 'coffee') {
+  if (!audio || audio.state !== 'running') return
+  const notes = {
+    hunt: [110, 165, 220],
+    chase: [74, 63, 52],
+    car: [125, 196, 392],
+    bell: [880, 1320, 1760],
+    coffee: [523, 659, 784],
+  }[kind]
+  notes.forEach((freq, i) => {
+    const ctx = audio!
+    const start = ctx.currentTime + i * (kind === 'hunt' ? 0.34 : 0.105)
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain()
+    osc.type = kind === 'chase' ? 'sawtooth' : kind === 'hunt' ? 'triangle' : 'sine'
+    osc.frequency.setValueAtTime(freq, start)
+    if (kind === 'car' || kind === 'chase')
+      osc.frequency.exponentialRampToValueAtTime(freq * (kind === 'car' ? 6 : 0.5), start + 1)
+    gain.gain.setValueAtTime(0.0001, start)
+    gain.gain.exponentialRampToValueAtTime(kind === 'hunt' ? 0.16 : 0.057, start + 0.05)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.6)
+    osc.connect(gain).connect(ctx.destination)
+    osc.start(start)
+    osc.stop(start + 1.6)
+  })
+}
