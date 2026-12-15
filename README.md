@@ -28,7 +28,7 @@ The sleigh follows the bends with some outward drift. Repeat a direction to turn
 
 Run `pnpm install`, then `pnpm dev`. Use `pnpm build` to typecheck and build.
 With Chrome installed and Vite running, `node check.mjs` checks gameplay using simulated
-speech transcripts and writes screenshots under `/tmp`. Set `BASE` to the local URL if the port differs from 5173.
+speech transcripts and writes screenshots under `/tmp`. Run `node preview.mjs` to capture the 1200×630 social preview with Santa and Rudolph. Set `BASE` to the local URL if the port differs from 5173.
 
 ## Sources
 
