@@ -10,6 +10,7 @@ try {
     for (const id of ['cockpit', 'rear']) document.getElementById(id).hidden = false
     document.getElementById('rear').classList.add('talking')
   })
+  await page.evaluate(() => import('./src/preview.ts'))
   await page.addStyleTag({ content: `
     advent-badge, footer, #intro :is(p,button), #rightHoof { display:none }
     * { animation:none !important }
@@ -19,11 +20,12 @@ try {
     #hoof { transform:translate(6px,0) }
     #spark { opacity:1 }
     #rear { left:35%; width:334px; top:203px; --level:.87 }
+    #procession {filter:drop-shadow(0 0 7px #54dfff77);opacity:.94}
     #shade {background:linear-gradient(100deg,#090b21dd,transparent 65%)}
   ` })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(500)
-  await page.screenshot({path: 'public/preview.png'})
+  await page.screenshot({path: 'public/preview.png' })
 } finally {
   await browser.close()
 }
