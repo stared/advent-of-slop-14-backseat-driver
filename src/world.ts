@@ -207,11 +207,11 @@ export function createWorld(canvas: HTMLCanvasElement) {
     new T.PointsMaterial({ color: 0xffffff, size: 0.048, transparent: true, opacity: 0.83 }),
   )
   scene.add(particles)
-  function spawn(kind: number, offset: number, at: number) {
+  function spawn(kind: number, offset: number, at: number, motion = 1) {
     const mesh = models[kind]!.clone()
     mesh.position.x = offset
     scene.add(mesh)
-    return { mesh, kind, at, offset }
+    return { mesh, kind, at, offset, motion }
   }
   const debris = Array.from({ length: 64 }, () => {
     const mesh = new T.Mesh(
@@ -306,5 +306,9 @@ export function createWorld(canvas: HTMLCanvasElement) {
     }
     renderer.render(scene, camera)
   }
-  return { render, spawn, burst, launch, fork, crossing }
+  const foot = new T.Vector3()
+  function ground(mesh: T.Group) {
+    return foot.set(mesh.position.x, 0, mesh.position.z).project(camera)
+  }
+  return { ground, render, spawn, burst, launch, fork, crossing }
 }

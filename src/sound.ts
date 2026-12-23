@@ -90,9 +90,10 @@ export function monitorMic(mirror: HTMLElement) {
 }
 
 // Horn calls, a rising electric whine, bells and the approaching growl.
-export function cue(kind: 'hunt' | 'chase' | 'car' | 'bell' | 'coffee') {
+export function cue(kind: 'hunt' | 'chase' | 'car' | 'bell' | 'coffee' | 'score') {
   if (!audio || audio.state !== 'running') return
   const notes = {
+    score: [659, 988],
     hunt: [110, 165, 220],
     chase: [74, 63, 52],
     car: [125, 196, 392],

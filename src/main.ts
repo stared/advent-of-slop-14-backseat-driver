@@ -20,13 +20,15 @@ document.querySelector('#app')!.innerHTML = `
 <path fill="#b41d35" d="M0 0Q500 86 1000 0V34Q500 90 0 34Z"/>
 <path fill="none" stroke="#f8be55" stroke-width="7" d="M0 4Q500 90 1000 4"/>
 </svg>
+<div id="markers" aria-hidden="true"><span></span><span></span><span></span></div>
 ${cockpit}
 <section id="intro"><h1>Back-Sleigh<span>Driver</span></h1>
-<p>Smash the monsters. <em>Dodge the ice.</em></p>
+<p>Run over <b>snowmen &amp; gifts</b> for points.<br>Dodge <em>spiky ice</em>. Three cracks end the run.</p>
 <button class="primary" id="voice"><span>Turn on mic</span></button>
-<button id="start" hidden>Drive manually ❯</button></section>
+<button id="start">Drive manually ❯</button></section>
 <div id="hud" hidden><div><strong id="score"></strong> pts</div><div><strong id="speed"></strong> km/h</div><button id="pause" aria-label="Pause">❚❚</button></div>
-<section id="end" hidden><h2></h2><p></p><button class="primary" id="again"></button></section>
+<div id="result" role="status"></div>
+<section id="end" hidden><h2></h2><p></p><div id="stats"></div><button class="primary" id="again"></button></section>
 <div id="notice"></div>
 <footer id="console"><button id="mic"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg><span>Turn on mic</span></button>
 <select aria-label="Voice language"><option value="en-US">EN</option><option value="pl-PL">PL</option></select>
@@ -98,6 +100,9 @@ let phase = 'intro',
   next = 0,
   hits = 0,
   score = 0,
+  smashed = 0,
+  streak = 0,
+  longest = 0,
   shake = 0
 let enemies = [world.spawn(0, 0, 6.45), world.spawn(1, -3.8, 12), world.spawn(2, 3.8, 11)]
 let choice = 0,
@@ -118,10 +123,19 @@ function newLap() {
   fork = route < 0.38 ? 'scenic' : route < 0.8 ? 'risk' : 'cliff'
   danger = Math.random() < 0.5 ? -1 : 1
 }
-function damage() {
+function feedback(message: string, tone = 'gold') {
+  const box = el('result')
+  box.className = tone
+  const label = document.createElement('span')
+  label.textContent = message
+  box.replaceChildren(label)
+}
+function damage(reason: string) {
+  streak = 0
   impact(1)
   shake = 0.58
   cracks(++hits)
+  feedback(reason + ' · Crack ' + hits + '/3', 'danger')
   speed *= 0.4
   if (hits >= 3) halt(true)
 }
@@ -164,12 +178,13 @@ function start() {
   if (phase !== 'paused') {
     enemies.forEach((e) => e.mesh.removeFromParent())
     yaw = steer = elapsed = x = dist = hits = score = speed = shake = 0
+    smashed = streak = longest = 0
     branch = bonus = coffee = drop = 0
     newLap()
     target = 12
-    next = 58
+    next = 85
     cracks(0)
-    enemies = [world.spawn(0, -0.75, 18), world.spawn(1, 0, 38), world.spawn(2, -2.35, 29)]
+    enemies = [world.spawn(0, -0.75, 18), world.spawn(1, -0.5, 45), world.spawn(2, 1.65, 66, 0.24)]
   }
   el('hud').dataset.distance = String(Math.floor(dist))
   phase = 'play'
@@ -177,13 +192,15 @@ function start() {
   el('cockpit').hidden = el('rear').hidden = el('hud').hidden = false
 }
 function halt(dead = false) {
-  el('app').classList.remove('panic')
+  el('app').classList.remove('panic', 'bonus')
+  if (!dead) el('result').replaceChildren()
   phase = dead ? 'dead' : 'paused'
   el('cockpit').hidden = el('rear').hidden = el('hud').hidden = true
   el('end').hidden = el('shade').hidden = false
   el('shade').style.background = '#090b21aa'
   document.querySelector('h2')!.textContent = dead ? 'Wrecked' : 'Paused'
   document.querySelector('#end p')!.textContent = score + ' pts · ' + Math.floor(dist) + ' m'
+  el('stats').textContent = smashed + ' smashed · Best streak ' + longest + ' · ' + hits + '/3 cracks'
   el('again').textContent = dead ? 'Restart' : 'Resume'
 }
 el('start').onclick = el('again').onclick = start
@@ -284,6 +301,42 @@ function sway(kind: number, time: number) {
   return kind === 2 ? 2 * Math.sin(time * 1.6) : 0.95 * Math.sin(time * 1.18)
 }
 
+function valueOfTarget(kind: number, offset: number) {
+  const risk = fork === 'risk' && Math.sign(offset) === danger && branch === danger
+  return (kind === 3 ? 250 : kind === 2 ? 150 : 100) *
+    (bonus > 0 ? 2 : 1) * (risk ? 2 : 1) * (streak >= 2 ? 2 : 1)
+}
+
+// The title screen is a key to the same road signs used while driving.
+// During play show just the next decision, so distant signs never cover closer targets.
+const markers = Array.from(el('markers').children) as HTMLElement[]
+function markTargets(hero: boolean) {
+  let count = 0
+  if (hero || phase === 'play') {
+    for (const e of enemies) {
+      const ahead = e.at - dist
+      if (ahead < 2.65 || ahead > 36 || (separation(e.at) && branch !== Math.sign(e.offset))) continue
+      const point = world.ground(e.mesh)
+      if (Math.abs(point.x) > 1 || point.z > 1) continue
+      const tag = markers[count++]!
+      const cold = e.kind === 1
+      const slow = e.kind === 3 && speed < 15
+      const label = cold ? 'Dodge' : slow ? '54 km/h or dodge' :
+        e.kind === 4 ? '×2 points' : e.kind === 5 ? 'Steady steering' :
+        'Smash +' + valueOfTarget(e.kind, e.offset)
+      if (tag.textContent !== label) {
+        tag.textContent = label
+        tag.className = cold ? 'ice' : slow ? 'warning' : ''
+      }
+      tag.hidden = false
+      tag.style.left = 'clamp(2.8em, ' + (point.x + 1) * 50 + '%, 100% - 2.8em)'
+      tag.style.top = Math.min(hero ? 82 : 73, (1 - point.y) * 50 + 2.3) + '%'
+      if (!hero) break
+    }
+  }
+  for (; count < markers.length; count++) markers[count]!.hidden = true
+}
+
 let last = performance.now()
 function frame(now: number) {
   const dt = Math.min(0.08, (now - last) / 1000)
@@ -333,7 +386,8 @@ function frame(now: number) {
     }
     shake *= Math.exp(-dt * 7)
     spawnAhead()
-    if (world.crossing.update(eventKind, dist, x, speed, dt)) damage()
+    if (world.crossing.update(eventKind, dist, x, speed, dt))
+      damage({ hunt: 'Brake for riders', chase: 'Outrun Krampus', car: 'Dodge the car' }[eventKind])
     el('app').classList.toggle('hunt', inHunt(eventKind, d))
     let panic = fork === 'cliff' && branch === danger && d > 214 && speed > 0
     enemies = enemies.filter((e) => {
@@ -345,7 +399,9 @@ function frame(now: number) {
       const gift = e.kind === 2,
         ice = e.kind === 1
       const split = separation(e.at)
-      const lateral = e.offset + sway(e.kind, t) * (split ? 0.55 : 1)
+      const motion = e.motion * (split ? 0.55 : 1)
+      const lateral = e.offset + sway(e.kind, t) * motion
+      const dangerous = ice || (guard && speed < 15)
       if (ahead > 65) {
         e.mesh.visible = false
         return true
@@ -377,14 +433,14 @@ function frame(now: number) {
         }
       }
       if (ahead > 2.65) {
-        if (item) return true
+        if (!dangerous) return true
         // Anticipate contact using the monster's motion and the sleigh's current turn.
         // This only drives the cockpit animation.
         const eta = (ahead - 2.65) / (speed * Math.cos(yaw))
         if (eta < 0.95) {
           const reach = held ? ahead : Math.min(ahead, 4.5 + speed * Math.abs(steer))
           const nose = x + Math.tan(yaw) * reach
-          if (Math.abs(e.offset + sway(e.kind, t + eta) - nose) < 1.56) panic = true
+          if (Math.abs(e.offset + sway(e.kind, t + eta) * motion - nose) < 1.56) panic = true
         }
         return true
       }
@@ -394,28 +450,31 @@ function frame(now: number) {
           e.mesh.removeFromParent()
           if (e.kind === 4) bonus = 15
           else coffee = 15
+          feedback(e.kind === 4 ? 'Double points · 15s' : 'Steady steering · 15s')
           cue(e.kind === 4 ? 'bell' : 'coffee')
         } else {
           world.burst(e.mesh.position.x, e.kind)
-          if (ice || (guard && speed < 15)) {
+          if (dangerous) {
             e.mesh.removeFromParent()
-            damage()
+            damage(ice ? 'Ice' : 'Too slow')
           } else {
             impact(e.kind)
             world.launch(e.mesh, delta)
-            const points =
-              (guard ? 250 : gift ? 150 : 100) *
-              (bonus > 0 ? 2 : 1) *
-              (branch === danger && fork === 'risk' ? 2 : 1)
+            const points = valueOfTarget(e.kind, e.offset)
+            smashed++
+            longest = Math.max(longest, ++streak)
             score += points
             shake = 0.35
             speed *= 0.9
-            notice('+' + points)
+            feedback('+' + points + (streak >= 3 ? ' · ×2 streak!' : streak === 2 ? ' · Next smash ×2' : ' · Smash!'))
+            cue('score')
           }
         }
         return false
       }
       if (ahead > 0) return true
+      if (ice || guard) feedback('Dodged!', 'safe')
+      else if (!item) streak = 0
       e.mesh.removeFromParent()
       return false
     })
@@ -428,20 +487,22 @@ function frame(now: number) {
   if (hero)
     for (const e of enemies) {
       e.mesh.position.z = dist - e.at
-      if (hero && innerWidth / innerHeight < 0.85) {
+      if (innerWidth / innerHeight < 0.85) {
         if (e.offset === 0) e.mesh.position.z += 0.45
         else {
           e.mesh.position.z = -14
           e.mesh.position.x = Math.sign(e.offset) * Math.min(3.8, (innerWidth / innerHeight) * 7.7)
         }
-      } else if (hero) {
+      } else {
         e.mesh.position.x = e.offset
-        if (e.offset > 0) e.mesh.position.z = -Math.max(11, (15 * 1.25 * innerHeight) / innerWidth)
+        if (e.offset > 0) e.mesh.position.z = -Math.max(11, (18 * innerHeight) / innerWidth)
+        if (e.offset < 0) e.mesh.position.z = -Math.max(12, (16.5 * innerHeight) / innerWidth)
       }
-      e.mesh.rotation.y = hero ? -0.16 : 0
+      e.mesh.rotation.y = -0.16
     }
   world.fork(dist, fork, danger, choice)
   world.render(dist, x, hero, phase === 'paused' ? 0 : dt, phase === 'play' ? shake : 0, yaw, branch, drop)
+  markTargets(hero)
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
