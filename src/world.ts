@@ -307,9 +307,5 @@ export function createWorld(canvas: HTMLCanvasElement) {
     }
     renderer.render(scene, camera)
   }
-  const foot = new T.Vector3()
-  function ground(mesh: T.Group) {
-    return foot.set(mesh.position.x, 0, mesh.position.z).project(camera)
-  }
-  return { ground, render, spawn, burst, launch, fork, crossing }
+  return { render, spawn, burst, launch, fork, crossing }
 }

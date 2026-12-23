@@ -32,7 +32,7 @@ try {
   await p.goto(process.env.BASE || 'http://localhost:5173/')
   await p.waitForSelector('#voice')
   await p.evaluate(() => document.fonts.ready)
-  assert.equal(await p.locator('#markers span:visible, #intro p').count(), 0)
+  assert.equal(await p.locator('#intro p').count(), 0)
   for (const [width, height, file] of [
     [1200, 630, '/tmp/sleigh-preview'],
     [390, 844, '/tmp/mobile'],
@@ -67,10 +67,9 @@ try {
   await p.screenshot({ path: '/tmp/cockpit.png' })
   await p.waitForFunction(() => Number(document.querySelector('#hud').dataset.distance) >= 9)
   assert.equal(await p.locator('#app.panic').count(), 0)
-  assert.equal(await p.textContent('#markers span'), 'Smash +100')
   await p.screenshot({ path: '/tmp/target.png' })
   await p.waitForFunction(() => document.querySelector('#score').textContent === '100')
-  assert.equal(await p.textContent('#markers span'), 'Dodge')
+  assert.doesNotMatch(await p.locator('#app').innerText(), /smash|dodge|\+100/i)
   await p.waitForSelector('#app.panic')
   await p.waitForFunction(() => document.querySelector('#alarm').getAnimations().length > 0)
   await p.screenshot({ path: '/tmp/panic.png' })
@@ -141,10 +140,9 @@ try {
   await p.waitForFunction(() => document.querySelector('#score').textContent === '100')
   await p.keyboard.press('ArrowRight')
   await p.waitForFunction(() => Number(document.querySelector('#hud').dataset.distance) >= 46)
-  assert.equal(await p.textContent('#result'), 'Dodged!')
-  assert.equal(await p.textContent('#markers span'), 'Smash +150')
   await p.waitForFunction(() => Number(document.querySelector('#hud').dataset.distance) >= 65)
   assert.equal(await p.textContent('#score'), '250')
+  assert.doesNotMatch(await p.locator('#app').innerText(), /smash|dodged|streak|\+150/i)
   await p.keyboard.press('Escape')
   assert.match(await p.textContent('#stats'), /2 smashed · Best streak 2 · 0\/3 cracks/)
   assert.deepEqual(errors, [])

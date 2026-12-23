@@ -20,13 +20,11 @@ document.querySelector('#app')!.innerHTML = `
 <path fill="#b41d35" d="M0 0Q500 86 1000 0V34Q500 90 0 34Z"/>
 <path fill="none" stroke="#f8be55" stroke-width="7" d="M0 4Q500 90 1000 4"/>
 </svg>
-<div id="markers" aria-hidden="true"><span hidden></span></div>
 ${cockpit}
 <section id="intro"><h1>Back-Sleigh<span>Driver</span></h1>
 <button class="primary" id="voice"><span>Turn on mic</span></button>
 <button id="start">Drive manually ❯</button></section>
 <div id="hud" hidden><div><strong id="score"></strong> pts</div><div><strong id="speed"></strong> km/h</div><button id="pause" aria-label="Pause">❚❚</button></div>
-<div id="result" role="status"></div>
 <section id="end" hidden><h2></h2><p></p><div id="stats"></div><button class="primary" id="again"></button></section>
 <div id="notice"></div>
 <footer id="console"><button id="mic"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg><span>Turn on mic</span></button>
@@ -122,19 +120,11 @@ function newLap() {
   fork = route < 0.38 ? 'scenic' : route < 0.8 ? 'risk' : 'cliff'
   danger = Math.random() < 0.5 ? -1 : 1
 }
-function feedback(message: string, tone = 'gold') {
-  const box = el('result')
-  box.className = tone
-  const label = document.createElement('span')
-  label.textContent = message
-  box.replaceChildren(label)
-}
-function damage(reason: string) {
+function damage() {
   streak = 0
   impact(1)
   shake = 0.58
   cracks(++hits)
-  feedback(reason + ' · Crack ' + hits + '/3', 'danger')
   speed *= 0.4
   if (hits >= 3) halt(true)
 }
@@ -192,7 +182,6 @@ function start() {
 }
 function halt(dead = false) {
   el('app').classList.remove('panic', 'bonus')
-  if (!dead) el('result').replaceChildren()
   phase = dead ? 'dead' : 'paused'
   el('cockpit').hidden = el('rear').hidden = el('hud').hidden = true
   el('end').hidden = el('shade').hidden = false
@@ -306,33 +295,6 @@ function valueOfTarget(kind: number, offset: number) {
     (bonus > 0 ? 2 : 1) * (risk ? 2 : 1) * (streak >= 2 ? 2 : 1)
 }
 
-// Show only the next decision while driving.
-const tag = el('markers').querySelector('span')!
-function markTarget() {
-  if (phase === 'play') {
-    for (const e of enemies) {
-      const ahead = e.at - dist
-      if (ahead < 2.65 || ahead > 36 || (separation(e.at) && branch !== Math.sign(e.offset))) continue
-      const point = world.ground(e.mesh)
-      if (Math.abs(point.x) > 1 || point.z > 1) continue
-      const cold = e.kind === 1
-      const slow = e.kind === 3 && speed < 15
-      const label = cold ? 'Dodge' : slow ? '54 km/h or dodge' :
-        e.kind === 4 ? '×2 points' : e.kind === 5 ? 'Steady steering' :
-        'Smash +' + valueOfTarget(e.kind, e.offset)
-      if (tag.textContent !== label) {
-        tag.textContent = label
-        tag.className = cold ? 'ice' : slow ? 'warning' : ''
-      }
-      tag.hidden = false
-      tag.style.left = 'clamp(2.8em, ' + (point.x + 1) * 50 + '%, 100% - 2.8em)'
-      tag.style.top = Math.min(73, (1 - point.y) * 50 + 2.3) + '%'
-      return
-    }
-  }
-  tag.hidden = true
-}
-
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let last = performance.now()
 function frame(now: number) {
@@ -383,8 +345,7 @@ function frame(now: number) {
     }
     shake *= Math.exp(-dt * 7)
     spawnAhead()
-    if (world.crossing.update(eventKind, dist, x, speed, dt))
-      damage({ hunt: 'Brake for riders', chase: 'Outrun Krampus', car: 'Dodge the car' }[eventKind])
+    if (world.crossing.update(eventKind, dist, x, speed, dt)) damage()
     el('app').classList.toggle('hunt', inHunt(eventKind, d))
     let panic = fork === 'cliff' && branch === danger && d > 214 && speed > 0
     enemies = enemies.filter((e) => {
@@ -447,13 +408,12 @@ function frame(now: number) {
           e.mesh.removeFromParent()
           if (e.kind === 4) bonus = 15
           else coffee = 15
-          feedback(e.kind === 4 ? 'Double points · 15s' : 'Steady steering · 15s')
           cue(e.kind === 4 ? 'bell' : 'coffee')
         } else {
           world.burst(e.mesh.position.x, e.kind)
           if (dangerous) {
             e.mesh.removeFromParent()
-            damage(ice ? 'Ice' : 'Too slow')
+            damage()
           } else {
             impact(e.kind)
             world.launch(e.mesh, delta)
@@ -463,15 +423,13 @@ function frame(now: number) {
             score += points
             shake = 0.35
             speed *= 0.9
-            feedback('+' + points + (streak >= 3 ? ' · ×2 streak!' : streak === 2 ? ' · Next smash ×2' : ' · Smash!'))
             cue('score')
           }
         }
         return false
       }
       if (ahead > 0) return true
-      if (ice || guard) feedback('Dodged!', 'safe')
-      else if (!item) streak = 0
+      if (!ice && !guard && !item) streak = 0
       e.mesh.removeFromParent()
       return false
     })
@@ -505,7 +463,6 @@ function frame(now: number) {
     }
   world.fork(dist, fork, danger, choice)
   world.render(dist, x, hero, phase === 'paused' ? 0 : dt, phase === 'play' ? shake : 0, yaw, branch, drop)
-  markTarget()
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

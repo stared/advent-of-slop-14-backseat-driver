@@ -658,65 +658,8 @@ footer::before {
   transition: filter 0.45s;
 }
 
-.gold {
-  color: #ffce52;
-}
-#markers, #markers span, #result {
-  position: absolute;
-  pointer-events: none;
-}
-#markers {
-  inset: 0;
-  overflow: hidden;
-}
-#markers span {
-  --ink: #ffd357;
-  transform: translateX(-50%) skew(-8deg);
-  padding: .18em .55em;
-  background: var(--ink);
-  color: #15142b;
-  box-shadow: 0 3px #100f25, 0 5px 12px #08071799;
-  font-size: clamp(16px, min(2vw, 3.4vh), 32px);
-  letter-spacing: .03em;
-  white-space: nowrap;
-}
-#markers span::before {
-  content: '';
-  position: absolute;
-  bottom: 98%;
-  left: calc(50% - .38em);
-  border: .38em solid transparent;
-  border-bottom-color: var(--ink);
-}
-#markers .ice, #markers .warning {
-  background: #10152b;
-  color: var(--ink);
-  outline: 2px solid;
-}
-#markers .ice { --ink: #71edff }
-#markers .warning { --ink: #ff897d }
-#result {
-  left: 3%;
-  top: calc(36px + clamp(46px, 4vw, 72px));
-  font-size: clamp(20px, 2.4vw, 42px);
-  text-shadow: 0 2px 3px #090915, 0 0 12px #090915;
-}
-#result span {
-  display: block;
-  animation: payout 1.35s both;
-}
-#result.danger { color: #ff897d }
-#result.safe { color: #71edff }
-@keyframes payout {
-  0% { opacity: 0; transform: translateY(8px) }
-  12%, 74% { opacity: 1; transform: translateY(0) }
-  100% { opacity: 0; transform: translateY(-10px) }
-}
 #stats {
   margin-bottom: 3vh;
   color: #ffda80;
 }
 #end p { margin-bottom: .3em }
-@media (max-width: 600px) {
-  #result { top: 19%; font-size: 18px }
-}
