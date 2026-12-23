@@ -20,10 +20,9 @@ document.querySelector('#app')!.innerHTML = `
 <path fill="#b41d35" d="M0 0Q500 86 1000 0V34Q500 90 0 34Z"/>
 <path fill="none" stroke="#f8be55" stroke-width="7" d="M0 4Q500 90 1000 4"/>
 </svg>
-<div id="markers" aria-hidden="true"><span></span><span></span><span></span></div>
+<div id="markers" aria-hidden="true"><span hidden></span></div>
 ${cockpit}
 <section id="intro"><h1>Back-Sleigh<span>Driver</span></h1>
-<p>Run over <b>snowmen &amp; gifts</b> for points.<br>Dodge <em>spiky ice</em>. Three cracks end the run.</p>
 <button class="primary" id="voice"><span>Turn on mic</span></button>
 <button id="start">Drive manually ❯</button></section>
 <div id="hud" hidden><div><strong id="score"></strong> pts</div><div><strong id="speed"></strong> km/h</div><button id="pause" aria-label="Pause">❚❚</button></div>
@@ -307,18 +306,15 @@ function valueOfTarget(kind: number, offset: number) {
     (bonus > 0 ? 2 : 1) * (risk ? 2 : 1) * (streak >= 2 ? 2 : 1)
 }
 
-// The title screen is a key to the same road signs used while driving.
-// During play show just the next decision, so distant signs never cover closer targets.
-const markers = Array.from(el('markers').children) as HTMLElement[]
-function markTargets(hero: boolean) {
-  let count = 0
-  if (hero || phase === 'play') {
+// Show only the next decision while driving.
+const tag = el('markers').querySelector('span')!
+function markTarget() {
+  if (phase === 'play') {
     for (const e of enemies) {
       const ahead = e.at - dist
       if (ahead < 2.65 || ahead > 36 || (separation(e.at) && branch !== Math.sign(e.offset))) continue
       const point = world.ground(e.mesh)
       if (Math.abs(point.x) > 1 || point.z > 1) continue
-      const tag = markers[count++]!
       const cold = e.kind === 1
       const slow = e.kind === 3 && speed < 15
       const label = cold ? 'Dodge' : slow ? '54 km/h or dodge' :
@@ -330,13 +326,14 @@ function markTargets(hero: boolean) {
       }
       tag.hidden = false
       tag.style.left = 'clamp(2.8em, ' + (point.x + 1) * 50 + '%, 100% - 2.8em)'
-      tag.style.top = Math.min(hero ? 82 : 73, (1 - point.y) * 50 + 2.3) + '%'
-      if (!hero) break
+      tag.style.top = Math.min(73, (1 - point.y) * 50 + 2.3) + '%'
+      return
     }
   }
-  for (; count < markers.length; count++) markers[count]!.hidden = true
+  tag.hidden = true
 }
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let last = performance.now()
 function frame(now: number) {
   const dt = Math.min(0.08, (now - last) / 1000)
@@ -498,11 +495,17 @@ function frame(now: number) {
         if (e.offset > 0) e.mesh.position.z = -Math.max(11, (18 * innerHeight) / innerWidth)
         if (e.offset < 0) e.mesh.position.z = -Math.max(12, (16.5 * innerHeight) / innerWidth)
       }
+      const idle = reducedMotion.matches ? 0 : Math.sin(now * 0.0025)
       e.mesh.rotation.y = -0.16
+      for (const part of e.mesh.children) {
+        if (part.name === 'shadow') continue
+        if (e.kind === 0) part.rotation.z = idle * 0.042
+        if (e.kind === 2) part.position.y = Math.max(0, idle) * 0.36
+      }
     }
   world.fork(dist, fork, danger, choice)
   world.render(dist, x, hero, phase === 'paused' ? 0 : dt, phase === 'play' ? shake : 0, yaw, branch, drop)
-  markTargets(hero)
+  markTarget()
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

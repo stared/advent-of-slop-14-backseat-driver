@@ -69,10 +69,6 @@ p {
   letter-spacing: 0.025em;
   text-shadow: 0 2px 6px #000;
 }
-em {
-  color: #71edff;
-  font-style: normal;
-}
 button,
 select {
   cursor: pointer;
@@ -181,16 +177,10 @@ h2 {
   #intro {
     left: 4%;
   }
-  #intro p {
-    max-width: 36vw;
-  }
 }
 @media (max-height: 700px) and (max-aspect-ratio: 85/100) {
   #intro {
     top: 7%;
-  }
-  #intro p {
-    margin: 1.6vh 0;
   }
   .primary {
     font-size: 18px;
@@ -199,10 +189,6 @@ h2 {
 @media (max-height: 450px) {
   #intro {
     top: 39%;
-  }
-  #intro p {
-    margin: 2vh 0;
-    font-size: 15px;
   }
   .primary {
     font-size: 16px;
@@ -229,6 +215,7 @@ h2 {
   text-decoration: underline;
 }
 #intro h1 {
+  margin-bottom: clamp(24px, 5vh, 60px);
   white-space: nowrap;
 }
 @media (max-width: 850px) {
@@ -671,12 +658,8 @@ footer::before {
   transition: filter 0.45s;
 }
 
-#intro b, .gold {
+.gold {
   color: #ffce52;
-}
-#intro p {
-  font-size: clamp(16px, 1.55vw, 29px);
-  line-height: 1.32;
 }
 #markers, #markers span, #result {
   position: absolute;
@@ -734,13 +717,6 @@ footer::before {
   color: #ffda80;
 }
 #end p { margin-bottom: .3em }
-@media (max-aspect-ratio: 85/100) {
-  #intro p { font-size: min(4.3vw, 2.55vh) }
-  #app:has(#intro:not([hidden])) #markers span {
-    font-size: min(3.9vw, 2.4vh);
-    padding-inline: .33em;
-  }
-}
 @media (max-width: 600px) {
   #result { top: 19%; font-size: 18px }
 }

@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core'
 // Stage the game's own characters for the share card without changing the playable layout.
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })
   await page.goto(process.env.BASE || 'http://localhost:5173/')
   await page.waitForSelector('#voice')
   await page.evaluate(() => {
@@ -12,7 +12,7 @@ try {
   })
   await page.evaluate(() => import('./src/preview.ts'))
   await page.addStyleTag({ content: `
-    advent-badge, footer, #intro :is(p,button), #rightHoof { display:none }
+    advent-badge, footer, #intro button, #rightHoof { display:none }
     * { animation:none !important }
     #intro { top:40px; left:60px; transform:none }
     h1 { font-size:76px }

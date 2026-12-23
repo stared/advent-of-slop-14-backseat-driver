@@ -78,6 +78,7 @@ function monster(kind: number) {
     new T.CircleGeometry(1, 12),
     new T.MeshBasicMaterial({ color: 0x10122e, transparent: true, opacity: 0.46 }),
   )
+  shadow.name = 'shadow'
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.024
   shadow.scale.set(1.23, 0.77, 1)

@@ -32,6 +32,7 @@ try {
   await p.goto(process.env.BASE || 'http://localhost:5173/')
   await p.waitForSelector('#voice')
   await p.evaluate(() => document.fonts.ready)
+  assert.equal(await p.locator('#markers span:visible, #intro p').count(), 0)
   for (const [width, height, file] of [
     [1200, 630, '/tmp/sleigh-preview'],
     [390, 844, '/tmp/mobile'],
