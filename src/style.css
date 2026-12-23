@@ -663,3 +663,22 @@ footer::before {
   color: #ffda80;
 }
 #end p { margin-bottom: .3em }
+
+#points {
+  transform-origin: left center;
+}
+#guide span {
+  position: absolute;
+  transform: translate(-50%, .32em) skew(-10deg);
+  font: 400 clamp(15px, min(2.4vw, 4.3vh), 40px)/1 'Black Ops One';
+  text-shadow: 0 .11em #171427, 0 2px 8px #080718;
+  pointer-events: none;
+}
+#avoid { color: #81ecff }
+#smash { color: #ffd05c }
+@media (min-aspect-ratio: 85/100) {
+  #guide #smash { transform: translate(-50%, -1.05em) skew(-10deg) }
+}
+@media (max-aspect-ratio: 85/100) {
+  #guide span { font-size: min(5.2vw, 3.2vh) }
+}

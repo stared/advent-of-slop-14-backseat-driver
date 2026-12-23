@@ -12,7 +12,7 @@ try {
   })
   await page.evaluate(() => import('./src/preview.ts'))
   await page.addStyleTag({ content: `
-    advent-badge, footer, #intro button, #rightHoof { display:none }
+    advent-badge, footer, #guide, #intro button, #rightHoof { display:none }
     * { animation:none !important }
     #intro { top:40px; left:60px; transform:none }
     h1 { font-size:76px }

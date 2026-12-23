@@ -307,5 +307,9 @@ export function createWorld(canvas: HTMLCanvasElement) {
     }
     renderer.render(scene, camera)
   }
-  return { render, spawn, burst, launch, fork, crossing }
+  function foot(mesh: T.Group) {
+    const point = mesh.position.clone().project(camera)
+    return { x: (1 + point.x) * 50, y: (1 - point.y) * 50 }
+  }
+  return { foot, render, spawn, burst, launch, fork, crossing }
 }

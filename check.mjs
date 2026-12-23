@@ -33,6 +33,7 @@ try {
   await p.waitForSelector('#voice')
   await p.evaluate(() => document.fonts.ready)
   assert.equal(await p.locator('#intro p').count(), 0)
+  assert.deepEqual(await p.locator('#guide span').allTextContents(), ['Avoid', 'Smash'])
   for (const [width, height, file] of [
     [1200, 630, '/tmp/sleigh-preview'],
     [390, 844, '/tmp/mobile'],

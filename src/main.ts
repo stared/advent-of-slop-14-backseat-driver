@@ -24,7 +24,8 @@ ${cockpit}
 <section id="intro"><h1>Back-Sleigh<span>Driver</span></h1>
 <button class="primary" id="voice"><span>Turn on mic</span></button>
 <button id="start">Drive manually ❯</button></section>
-<div id="hud" hidden><div><strong id="score"></strong> pts</div><div><strong id="speed"></strong> km/h</div><button id="pause" aria-label="Pause">❚❚</button></div>
+<div id="guide"><span id="avoid">Avoid</span><span id="smash">Smash</span></div>
+<div id="hud" hidden><div id="points"><strong id="score"></strong> pts</div><div><strong id="speed"></strong> km/h</div><button id="pause" aria-label="Pause">❚❚</button></div>
 <section id="end" hidden><h2></h2><p></p><div id="stats"></div><button class="primary" id="again"></button></section>
 <div id="notice"></div>
 <footer id="console"><button id="mic"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg><span>Turn on mic</span></button>
@@ -177,7 +178,7 @@ function start() {
   }
   el('hud').dataset.distance = String(Math.floor(dist))
   phase = 'play'
-  el('intro').hidden = el('end').hidden = el('shade').hidden = true
+  el('guide').hidden = el('intro').hidden = el('end').hidden = el('shade').hidden = true
   el('cockpit').hidden = el('rear').hidden = el('hud').hidden = false
 }
 function halt(dead = false) {
@@ -423,6 +424,10 @@ function frame(now: number) {
             score += points
             shake = 0.35
             speed *= 0.9
+            el('points').animate([
+              { color: '#ffdc61', textShadow: '0 0 14px #ff8c18', transform: reducedMotion.matches ? 'none' : 'scale(1.14)' },
+              { transform: 'scale(1)' },
+            ], { duration: 450, easing: 'ease-out' })
             cue('score')
           }
         }
@@ -463,6 +468,15 @@ function frame(now: number) {
     }
   world.fork(dist, fork, danger, choice)
   world.render(dist, x, hero, phase === 'paused' ? 0 : dt, phase === 'play' ? shake : 0, yaw, branch, drop)
+  if (hero) {
+    const snow = world.foot(enemies[0]!.mesh)
+    const ice = world.foot(enemies[1]!.mesh)
+    const gift = world.foot(enemies[2]!.mesh)
+    el('avoid').style.left = ice.x + '%'
+    el('avoid').style.top = ice.y + '%'
+    el('smash').style.left = snow.x + (gift.x - snow.x) * 0.6 + '%'
+    el('smash').style.top = snow.y + '%'
+  }
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
